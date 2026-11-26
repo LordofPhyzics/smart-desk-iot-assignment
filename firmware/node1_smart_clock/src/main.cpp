@@ -29,7 +29,7 @@ static void printDiagnosticsStatus() {
 
     Serial.println("================ NODE 1 SYSTEM STATUS ================");
     Serial.printf(" Firmware Version : v%s\n", FIRMWARE_VERSION);
-    Serial.printf(" STA MAC Address  : %s\n", WiFi.macAddress().c_str());
+    Serial.printf(" STA MAC Address  : %s (Wi-Fi Channel: %d)\n", WiFi.macAddress().c_str(), (int)WiFi.channel());
     Serial.printf(" AP Web Dashboard : http://%s/ (SSID: %s, Pass: %s)\n",
                   WiFi.softAPIP().toString().c_str(), AP_SSID, AP_PASSWORD);
     if (WiFi.status() == WL_CONNECTED) {
@@ -191,7 +191,7 @@ void setup() {
     xTaskCreatePinnedToCore(
         taskGatewaySerialBridge,
         "GatewayBridge",
-        4096,
+        8192,
         NULL,
         1,
         NULL,

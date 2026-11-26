@@ -153,6 +153,7 @@ static String buildMainPage() {
       border-radius: 12px;
       margin-bottom: 14px;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
@@ -212,10 +213,13 @@ static String buildMainPage() {
 
     <div class="alarm-box">
       <div>
-        <div class="label">ALARM (<span id="alarmTxt">)rawliteral" + String(g_clockState.alarm_enabled ? "ON" : "OFF") + R"rawliteral(</span>)</div>
+        <div class="label">ALARM (<span id="alarmTxt">)rawliteral" + String(g_clockState.alarm_enabled ? ("ON " + String(alarmStr)) : "OFF") + R"rawliteral(</span>)</div>
         <input type="time" id="alarmTime" value=")rawliteral" + String(alarmStr) + R"rawliteral(">
       </div>
-      <button style="flex:0 0 auto;" onclick="saveAlarm()">🔔 Save Alarm</button>
+      <div style="display:flex;gap:6px;">
+        <button style="flex:0 0 auto;padding:10px 12px;" onclick="saveAlarm()">🔔 Save</button>
+        <button class="secondary" style="flex:0 0 auto;padding:10px 12px;" onclick="disableAlarm()">🔕 Off</button>
+      </div>
     </div>
 
     <button class="secondary" style="width:100%;" onclick="window.location='/settings'">⚙️ Wi-Fi Setup &amp; OTA Update (T14)</button>
@@ -236,7 +240,12 @@ static String buildMainPage() {
     function saveAlarm() {
       const val = document.getElementById('alarmTime').value || '07:00';
       const parts = val.split(':');
-      fetch(`/set-alarm?hour=${parts[0]}&min=${parts[1]}&toggle=1`)
+      fetch(`/set-alarm?hour=${parts[0]}&min=${parts[1]}&enabled=1`)
+        .then(r => r.json())
+        .then(updateUI);
+    }
+    function disableAlarm() {
+      fetch('/set-alarm?enabled=0')
         .then(r => r.json())
         .then(updateUI);
     }
@@ -434,7 +443,10 @@ static void handleSetAlarm() {
         g_clockState.alarm_enabled = (server.arg("enabled").toInt() != 0);
     }
     g_clockState.alarm_ringing = false;
-    triggerBuzzerBeep(100);
+    if (!g_clockState.alarm_enabled) {
+        noTone(BUZZER_PIN);
+    }
+    triggerBuzzerBeep(60);
     Serial.printf("[WebServer T07] Alarm updated -> %02d:%02d (%s)\n",
                   g_clockState.alarm_hour,
                   g_clockState.alarm_minute,
@@ -509,7 +521,7 @@ static void taskWebServer(void *pvParameters) {
                 g_isAPMode = false;
                 configTime(GMT_OFFSET_SEC, DAYLIGHT_OFFSET_SEC, NTP_SERVER);
                 Serial.println("======================================================");
-                Serial.printf("[Wi-Fi STA] Connected! Local LAN IP: http://%s/\n", WiFi.localIP().toString().c_str());
+                Serial.printf("[Wi-Fi STA] Connected! Local LAN IP: http://%s/ (Channel: %d)\n", WiFi.localIP().toString().c_str(), (int)WiFi.channel());
                 Serial.println("[NTP Clock] Synchronizing real-time clock with pool.ntp.org (GMT+7)...");
                 Serial.println("======================================================");
             } else if (millis() - connect_start_ms > 18000) {
@@ -527,7 +539,7 @@ void startWebServerTask() {
     xTaskCreatePinnedToCore(
         taskWebServer,
         "WebServerT07",
-        6144,
+        8192,
         NULL,
         1,
         NULL,

@@ -109,8 +109,10 @@ void initClockAndPeripherals() {
         Serial.println("[DHT20] Local DHT20 sensor initialized on I2C bus (0x38).");
     }
 
-    lcd.init();
-    lcd.backlight();
+    if (g_hasLocalLCD) {
+        lcd.init();
+        lcd.backlight();
+    }
 
     deskLamp.begin();
     deskLamp.setBrightness(120);
@@ -118,16 +120,20 @@ void initClockAndPeripherals() {
     deskLamp.setPixelColor(0, deskLamp.Color(0, 180, 255));
     deskLamp.show();
 
-    lcd.setCursor(0, 0);
-    lcd.print("Smart Desk Clock");
-    lcd.setCursor(0, 1);
-    lcd.print("FW v" FIRMWARE_VERSION " Ready");
+    if (g_hasLocalLCD) {
+        lcd.setCursor(0, 0);
+        lcd.print("Smart Desk Clock");
+        lcd.setCursor(0, 1);
+        lcd.print("FW v" FIRMWARE_VERSION " Ready");
+    }
     triggerBuzzerBeep(150);
     delay(800);
 
     deskLamp.clear();
     deskLamp.show();
-    lcd.clear();
+    if (g_hasLocalLCD) {
+        lcd.clear();
+    }
 }
 
 static void taskClockPomodoro(void *pvParameters) {
@@ -215,24 +221,26 @@ static void taskClockPomodoro(void *pvParameters) {
             uint8_t pomo_m = g_clockState.pomo_remaining_sec / 60;
             uint8_t pomo_s = g_clockState.pomo_remaining_sec % 60;
 
-            // Row 0: "08:30:15 P25:00"
-            char line0[17];
-            snprintf(line0, sizeof(line0), "%02u:%02u:%02u P%02u:%02u", hh, mm, ss, pomo_m, pomo_s);
-            lcd.setCursor(0, 0);
-            lcd.print(line0);
+            if (g_hasLocalLCD) {
+                // Row 0: "08:30:15 P25:00"
+                char line0[17];
+                snprintf(line0, sizeof(line0), "%02u:%02u:%02u P%02u:%02u", hh, mm, ss, pomo_m, pomo_s);
+                lcd.setCursor(0, 0);
+                lcd.print(line0);
 
-            // Row 1: "28.0C 65% 300lx"
-            char line1[17];
-            snprintf(
-                line1,
-                sizeof(line1),
-                "%4.1fC %2.0f%% %3.0flx ",
-                g_latestSensorData.temperature,
-                g_latestSensorData.humidity,
-                g_latestSensorData.light_lux
-            );
-            lcd.setCursor(0, 1);
-            lcd.print(line1);
+                // Row 1: "28.0C 65% 300lx"
+                char line1[17];
+                snprintf(
+                    line1,
+                    sizeof(line1),
+                    "%4.1fC %2.0f%% %3.0flx ",
+                    g_latestSensorData.temperature,
+                    g_latestSensorData.humidity,
+                    g_latestSensorData.light_lux
+                );
+                lcd.setCursor(0, 1);
+                lcd.print(line1);
+            }
         }
 
         vTaskDelay(pdMS_TO_TICKS(50));
