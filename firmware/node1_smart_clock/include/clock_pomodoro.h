@@ -2,7 +2,7 @@
 #include <Arduino.h>
 
 // ============================================================================
-// Smart Desk Clock, Alarm & Pomodoro Timer State Machine
+// Smart Desk Clock, Alarm, Local DHT20 & Pomodoro Timer State Machine
 // ============================================================================
 
 enum PomodoroState {
@@ -27,8 +27,13 @@ struct DeskClockState {
 };
 
 extern DeskClockState g_clockState;
+extern bool g_hasLocalDHT20;
+extern bool g_hasLocalLCD;
 
+void scanI2CBus();
 void initClockAndPeripherals();
 void startClockPomodoroTask();
 void setDeskLamp(bool on, uint8_t r = 255, uint8_t g = 220, uint8_t b = 180);
+void togglePomodoroSession();
 void triggerBuzzerBeep(uint16_t duration_ms = 200);
+void getFormattedTime(char *outBuf, size_t len);
