@@ -1,0 +1,27 @@
+# PlatformIO build artifacts & IDE cache
+.pio/
+.vscode/.browse*
+.vscode/c_cpp_properties.json
+.vscode/launch.json
+
+# Python cache & virtual environments
+__pycache__/
+venv/
+.venv/
+*.pyc
+*.pyo
+*.pyd
+*.db
+*.sqlite3
+
+# OS metadata
+.DS_Store
+Thumbs.db
+
+# SECRET CONFIG FILES (Never push real Wi-Fi passwords or CoreIOT Access Tokens!)
+**/config.h
+.env
+
+# Wokwi simulation files (local testing only)
+diagram.json
+wokwi.toml
