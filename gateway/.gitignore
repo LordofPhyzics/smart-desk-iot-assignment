@@ -1,0 +1,7 @@
+# Secrets and local runtime files - never commit
+.env
+.venv/
+venv/
+*.db
+__pycache__/
+*.pyc
