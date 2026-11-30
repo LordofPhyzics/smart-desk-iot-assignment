@@ -21,7 +21,7 @@ import paho.mqtt.client as mqtt
 
 from event_logger_db import EventLogger
 from node1_link import open_link
-from protocol import GET_COMMANDS, SET_COMMANDS, TELEMETRY_KEYS, make_command, parse_line, to_bool
+from protocol import GET_COMMANDS, SET_COMMANDS, make_command, normalize_telemetry, parse_line, to_bool
 
 TOPIC_TELEMETRY = "v1/devices/me/telemetry"
 TOPIC_ATTRIBUTES = "v1/devices/me/attributes"
@@ -123,7 +123,7 @@ class Gateway:
                 continue
             if data.get("type", "telemetry") != "telemetry":
                 continue
-            telemetry = {k: data[k] for k in TELEMETRY_KEYS if k in data}
+            telemetry = normalize_telemetry(data)
             self._on_telemetry(telemetry)
 
     def _on_telemetry(self, t):
