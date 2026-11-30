@@ -9,6 +9,10 @@
 #include "config.example.h"
 #endif
 
+#ifndef FIRMWARE_TITLE
+#define FIRMWARE_TITLE "SmartDeskClock"
+#endif
+
 #include <WiFi.h>
 #include <WebServer.h>
 #include <time.h>
@@ -337,9 +341,10 @@ static String buildSettingsPage() {
 
     <hr style="border-color:#334155;margin:18px 0;">
     <h3>🚀 OTA Firmware Update (T14)</h3>
-    <div class="status">Current Firmware: v)rawliteral" + String(FIRMWARE_VERSION) + R"rawliteral(</div>
-    <input id="otaUrl" type="text" placeholder="Firmware .bin URL (HTTP / CoreIOT)" value=")rawliteral" + getDefaultCoreIotOtaUrl() + R"rawliteral(">
-    <button class="ota" onclick="triggerOta()">⬇️ Download &amp; Flash OTA Firmware</button>
+    <div class="status">Current Firmware: )rawliteral" + String(FIRMWARE_TITLE) + " v" + String(FIRMWARE_VERSION) + R"rawliteral(</div>
+    <button class="ota" onclick="triggerCoreIotOta()">☁️ Check &amp; Update from CoreIOT (T14)</button>
+    <input id="otaUrl" type="text" placeholder="Optional: Direct .bin URL (HTTP / HTTPS)">
+    <button class="secondary" onclick="triggerCustomOta()">⬇️ Flash from Custom URL</button>
 
     <div id="msg" class="status"></div>
     <button class="back" onclick="window.location='/'">⬅️ Back to Dashboard</button>
@@ -355,10 +360,20 @@ static String buildSettingsPage() {
         document.getElementById('msg').innerText = t;
       });
     };
-    function triggerOta() {
-      const u = encodeURIComponent(document.getElementById('otaUrl').value);
+    function triggerCoreIotOta() {
+      document.getElementById('msg').innerText = 'Checking CoreIOT for OTA firmware update...';
+      fetch('/ota').then(r => r.text()).then(t => {
+        document.getElementById('msg').innerText = t;
+      });
+    }
+    function triggerCustomOta() {
+      const raw = document.getElementById('otaUrl').value.trim();
+      if (!raw) {
+        document.getElementById('msg').innerText = 'Enter a direct .bin URL first, or click Check & Update from CoreIOT.';
+        return;
+      }
       document.getElementById('msg').innerText = 'Starting OTA firmware update...';
-      fetch(`/ota?url=${u}`).then(r => r.text()).then(t => {
+      fetch(`/ota?url=${encodeURIComponent(raw)}`).then(r => r.text()).then(t => {
         document.getElementById('msg').innerText = t;
       });
     }
@@ -482,7 +497,12 @@ static void handleConnect() {
 
 static void handleOta() {
     String url = server.arg("url");
-    server.send(200, "text/plain", "Starting OTA firmware update from: " + url);
+    url.trim();
+    if (url.length() == 0) {
+        server.send(200, "text/plain", "Checking CoreIOT for OTA firmware update... Watch Serial Monitor.");
+    } else {
+        server.send(200, "text/plain", "Starting OTA firmware update from: " + url);
+    }
     delay(200);
     performOTAUpdate(url);
 }
@@ -524,6 +544,7 @@ static void taskWebServer(void *pvParameters) {
                 Serial.printf("[Wi-Fi STA] Connected! Local LAN IP: http://%s/ (Channel: %d)\n", WiFi.localIP().toString().c_str(), (int)WiFi.channel());
                 Serial.println("[NTP Clock] Synchronizing real-time clock with pool.ntp.org (GMT+7)...");
                 Serial.println("======================================================");
+                reportCoreIotFwState("UPDATED");
             } else if (millis() - connect_start_ms > 18000) {
                 connecting = false;
                 g_isAPMode = true;

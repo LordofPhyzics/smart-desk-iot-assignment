@@ -20,7 +20,8 @@ volatile uint32_t g_receivedPacketCount = 0;
 DeskClockState g_clockState = {
     7, 0, false, false,     // Default Alarm: 07:00 (Disabled)
     false, 255, 220, 180,   // Default Desk Lamp: OFF (Warm White)
-    POMO_IDLE, 25 * 60      // Default Pomodoro: 25 minutes
+    POMO_IDLE, 25 * 60,     // Default Pomodoro: 25 minutes
+    false, 0, 0             // Default Buzzer unmuted, 0s continuous sitting
 };
 
 static void printDiagnosticsStatus() {
@@ -65,16 +66,27 @@ static void handleSerialCommand(String line) {
         if (!err) {
             const char *cmd = doc["cmd"] | doc["method"] | "";
             if (strcmp(cmd, "setLamp") == 0) {
-                bool on = doc["value"] | doc["params"] | false;
+                bool on = !doc["value"].isNull() ? doc["value"].as<bool>() : (!doc["params"].isNull() ? doc["params"].as<bool>() : false);
                 setDeskLamp(on, g_clockState.lamp_r, g_clockState.lamp_g, g_clockState.lamp_b);
                 triggerBuzzerBeep(80);
                 Serial.printf("[Gateway RPC] setLamp -> %s\n", on ? "ON" : "OFF");
+                Serial.printf("{\"type\":\"ack\",\"cmd\":\"setLamp\",\"value\":%s}\n", on ? "true" : "false");
             } else if (strcmp(cmd, "togglePomodoro") == 0) {
                 togglePomodoroSession();
+                Serial.println("{\"type\":\"ack\",\"cmd\":\"togglePomodoro\",\"value\":true}");
+            } else if (strcmp(cmd, "resetPomodoro") == 0) {
+                resetPomodoroSession();
+                Serial.println("[Gateway RPC] resetPomodoro -> 25:00 Focus");
+                Serial.println("{\"type\":\"ack\",\"cmd\":\"resetPomodoro\",\"value\":true}");
             } else if (strcmp(cmd, "muteBuzzer") == 0) {
-                g_clockState.alarm_ringing = false;
-                noTone(BUZZER_PIN);
-                Serial.println("[Gateway RPC] Buzzer muted.");
+                bool muted = !doc["value"].isNull() ? doc["value"].as<bool>() : (!doc["params"].isNull() ? doc["params"].as<bool>() : true);
+                g_clockState.buzzer_muted = muted;
+                if (muted) {
+                    g_clockState.alarm_ringing = false;
+                    noTone(BUZZER_PIN);
+                }
+                Serial.printf("[Gateway RPC] muteBuzzer -> %s\n", muted ? "MUTED" : "UNMUTED");
+                Serial.printf("{\"type\":\"ack\",\"cmd\":\"muteBuzzer\",\"value\":%s}\n", muted ? "true" : "false");
             } else if (strcmp(cmd, "ota") == 0) {
                 String url = doc["url"] | "";
                 performOTAUpdate(url);
@@ -134,18 +146,25 @@ void taskGatewaySerialBridge(void *pvParameters) {
             handleSerialCommand(line);
         }
 
-        // Print JSON telemetry every 5 seconds for PC Local Gateway (T08)
+        // Print JSON telemetry every 5 seconds matching PC Local Gateway (T08) & CoreIOT schema
         if (millis() - lastPrintMs >= 5000) {
             lastPrintMs = millis();
+            const char *pomoStr = (g_clockState.pomo_state == POMO_FOCUS_RUNNING) ? "focus" :
+                                  (g_clockState.pomo_state == POMO_BREAK_RUNNING) ? "break" : "idle";
             Serial.printf(
-                "{\"fw\":\"%s\",\"temp\":%.1f,\"humi\":%.1f,\"lux\":%.1f,\"presence\":%d,\"lamp\":%d,\"pomo_sec\":%lu,\"seq\":%lu,\"dht20_local\":%d}\n",
+                "{\"type\":\"telemetry\",\"fw\":\"%s\",\"temperature\":%.1f,\"humidity\":%.1f,\"light\":%.1f,"
+                "\"presence\":%d,\"lamp\":%s,\"buzzer_muted\":%s,\"pomodoro\":\"%s\",\"pomodoro_left\":%lu,"
+                "\"sit_minutes\":%lu,\"seq\":%lu,\"dht20_local\":%d}\n",
                 FIRMWARE_VERSION,
                 g_latestSensorData.temperature,
                 g_latestSensorData.humidity,
                 g_latestSensorData.light_lux,
                 g_latestSensorData.presence ? 1 : 0,
-                g_clockState.lamp_state ? 1 : 0,
+                g_clockState.lamp_state ? "true" : "false",
+                g_clockState.buzzer_muted ? "true" : "false",
+                pomoStr,
                 (unsigned long)g_clockState.pomo_remaining_sec,
+                (unsigned long)g_clockState.sit_minutes,
                 (unsigned long)g_latestSensorData.seq,
                 g_hasLocalDHT20 ? 1 : 0
             );

@@ -24,6 +24,10 @@ struct DeskClockState {
 
     PomodoroState pomo_state;
     uint32_t pomo_remaining_sec;
+
+    bool     buzzer_muted;
+    uint32_t sit_seconds;
+    uint32_t sit_minutes;
 };
 
 extern DeskClockState g_clockState;
@@ -35,5 +39,6 @@ void initClockAndPeripherals();
 void startClockPomodoroTask();
 void setDeskLamp(bool on, uint8_t r = 255, uint8_t g = 220, uint8_t b = 180);
 void togglePomodoroSession();
+void resetPomodoroSession();
 void triggerBuzzerBeep(uint16_t duration_ms = 200);
 void getFormattedTime(char *outBuf, size_t len);

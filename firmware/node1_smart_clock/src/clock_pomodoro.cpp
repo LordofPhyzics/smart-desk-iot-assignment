@@ -69,6 +69,7 @@ void setDeskLamp(bool on, uint8_t r, uint8_t g, uint8_t b) {
 }
 
 void triggerBuzzerBeep(uint16_t duration_ms) {
+    if (g_clockState.buzzer_muted) return;
     tone(BUZZER_PIN, 2000, duration_ms);
 }
 
@@ -86,6 +87,14 @@ void togglePomodoroSession() {
         triggerBuzzerBeep(80);
         Serial.println("[Pomodoro] Reset to IDLE & Desk Lamp OFF");
     }
+}
+
+void resetPomodoroSession() {
+    g_clockState.pomo_state = POMO_FOCUS_RUNNING;
+    g_clockState.pomo_remaining_sec = 25 * 60;
+    setDeskLamp(true, 255, 220, 180);
+    triggerBuzzerBeep(120);
+    Serial.println("[Pomodoro] Reset to 25:00 Focus Session & Desk Lamp ON (Warm White)");
 }
 
 void getFormattedTime(char *outBuf, size_t len) {
@@ -178,9 +187,17 @@ static void taskClockPomodoro(void *pvParameters) {
             }
         }
 
-        // 3. Update 1-second Clock, Alarm check & Pomodoro Countdown
+        // 3. Update 1-second Clock, Alarm check, Sitting duration & Pomodoro Countdown
         if (millis() - lastTickMs >= 1000) {
             lastTickMs += 1000;
+
+            if (g_latestSensorData.presence) {
+                g_clockState.sit_seconds++;
+                g_clockState.sit_minutes = g_clockState.sit_seconds / 60;
+            } else {
+                g_clockState.sit_seconds = 0;
+                g_clockState.sit_minutes = 0;
+            }
 
             if (g_clockState.pomo_state != POMO_IDLE && g_clockState.pomo_remaining_sec > 0) {
                 g_clockState.pomo_remaining_sec--;
