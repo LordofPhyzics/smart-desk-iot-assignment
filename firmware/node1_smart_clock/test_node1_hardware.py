@@ -80,14 +80,18 @@ def main():
     for ln in status_lines:
         if ln.startswith("{") and ln.endswith("}"):
             try:
-                telemetry_json = json.loads(ln)
+                obj = json.loads(ln)
+                if obj.get("type", "telemetry") == "telemetry" and ("temperature" in obj or "temp" in obj):
+                    telemetry_json = obj
             except Exception:
                 pass
 
+    temp_val = float(telemetry_json.get("temperature", telemetry_json.get("temp", 0))) if telemetry_json else 0.0
+    humi_val = float(telemetry_json.get("humidity", telemetry_json.get("humi", 0))) if telemetry_json else 0.0
     results["Live Telemetry JSON Stream"] = (
         telemetry_json is not None
-        and 15.0 <= float(telemetry_json.get("temp", 0)) <= 50.0
-        and 10.0 <= float(telemetry_json.get("humi", 0)) <= 100.0
+        and 15.0 <= temp_val <= 50.0
+        and 10.0 <= humi_val <= 100.0
     )
 
     ser.close()
@@ -105,8 +109,8 @@ def main():
     if telemetry_json:
         print("-" * 70)
         print(
-            f"  Live DHT20 Reading : Temperature = {telemetry_json.get('temp')} C | "
-            f"Humidity = {telemetry_json.get('humi')} % | "
+            f"  Live DHT20 Reading : Temperature = {temp_val} C | "
+            f"Humidity = {humi_val} % | "
             f"FW = v{telemetry_json.get('fw')}"
         )
     print("=" * 70)

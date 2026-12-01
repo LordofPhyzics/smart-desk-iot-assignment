@@ -7,6 +7,7 @@
 // ============================================================================
 
 // --- Firmware Version (Used for T14 OTA Verification) ---
+#define FIRMWARE_TITLE          "SmartDeskClock"
 #define FIRMWARE_VERSION        "1.0.0"
 
 // --- Default Wi-Fi Station (STA) Credentials ---

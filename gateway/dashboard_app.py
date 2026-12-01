@@ -62,6 +62,10 @@ st.sidebar.caption(f"Thresholds: light < {THRESHOLDS['low_light_lux']} lx · "
 st.title("🕒 Smart Desk – Local Monitoring & Event Dashboard")
 
 
+def _fmt(val, spec, suffix=""):
+    return "--" if pd.isna(val) else f"{val:{spec}}{suffix}"
+
+
 # ---------------------------------------------------------------- live part (auto refresh)
 @st.fragment(run_every=5)
 def live_panel():
@@ -75,13 +79,13 @@ def live_panel():
     st.caption(f"Node 1: {status} · last update {datetime.fromtimestamp(r.ts):%H:%M:%S}")
 
     c = st.columns(6)
-    c[0].metric("Temperature", f"{r.temperature:.1f} °C")
-    c[1].metric("Humidity", f"{r.humidity:.1f} %")
-    c[2].metric("Light", f"{r.light:.0f} lx")
+    c[0].metric("Temperature", _fmt(r.temperature, ".1f", " °C"))
+    c[1].metric("Humidity", _fmt(r.humidity, ".1f", " %"))
+    c[2].metric("Light", _fmt(r.light, ".0f", " lx"))
     c[3].metric("Presence", "At desk" if r.presence else "Away")
     c[4].metric("Desk lamp", "ON" if r.lamp else "OFF")
-    left = int(r.pomodoro_left or 0)
-    c[5].metric(f"Pomodoro ({r.pomodoro})", f"{left // 60:02d}:{left % 60:02d}")
+    left = 0 if pd.isna(r.pomodoro_left) else int(r.pomodoro_left)
+    c[5].metric(f"Pomodoro ({r.pomodoro or 'idle'})", f"{left // 60:02d}:{left % 60:02d}")
 
     since = time.time() - minutes * 60
     tel = query("SELECT * FROM telemetry WHERE ts >= ? ORDER BY ts", (since,))

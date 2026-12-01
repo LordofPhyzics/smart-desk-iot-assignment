@@ -18,6 +18,12 @@ import json
 
 TELEMETRY_KEYS = ("temperature", "humidity", "light", "presence", "lamp",
                   "buzzer_muted", "pomodoro", "pomodoro_left", "sit_minutes", "fw")
+TELEMETRY_ALIASES = {
+    "temp": "temperature",
+    "humi": "humidity",
+    "lux": "light",
+    "pomo_sec": "pomodoro_left",
+}
 
 # RPC methods accepted from CoreIOT / local UI and the Node 1 command they map to
 SET_COMMANDS = {"setLamp": "setLamp", "muteBuzzer": "muteBuzzer", "resetPomodoro": "resetPomodoro"}
@@ -34,6 +40,20 @@ def parse_line(line: str):
     except json.JSONDecodeError:
         return None
     return data if isinstance(data, dict) else None
+
+
+def normalize_telemetry(data: dict) -> dict:
+    """Map legacy Node 1 keys to canonical names and enforce expected value types."""
+    out = {k: data[k] for k in TELEMETRY_KEYS if k in data}
+    for alias, canonical in TELEMETRY_ALIASES.items():
+        if canonical not in out and alias in data:
+            out[canonical] = data[alias]
+    for bkey in ("lamp", "buzzer_muted"):
+        if bkey in out:
+            out[bkey] = to_bool(out[bkey])
+    if "presence" in out:
+        out["presence"] = 1 if to_bool(out["presence"]) else 0
+    return out
 
 
 def make_command(cmd: str, value=None) -> str:
