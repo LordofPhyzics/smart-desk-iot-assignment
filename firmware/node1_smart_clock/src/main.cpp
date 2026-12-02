@@ -83,7 +83,7 @@ static void handleSerialCommand(String line) {
                 g_clockState.buzzer_muted = muted;
                 if (muted) {
                     g_clockState.alarm_ringing = false;
-                    noTone(BUZZER_PIN);
+                    stopBuzzer();
                 }
                 Serial.printf("[Gateway RPC] muteBuzzer -> %s\n", muted ? "MUTED" : "UNMUTED");
                 Serial.printf("{\"type\":\"ack\",\"cmd\":\"muteBuzzer\",\"value\":%s}\n", muted ? "true" : "false");
@@ -182,8 +182,9 @@ void setup() {
 
     pinMode(STATUS_LED_PIN, OUTPUT);
     pinMode(BOOT_BTN_PIN, INPUT_PULLUP);
+    stopBuzzer();
     pinMode(BUZZER_PIN, OUTPUT);
-    digitalWrite(BUZZER_PIN, LOW);
+    stopBuzzer();
 
     WiFi.mode(WIFI_AP_STA);
 

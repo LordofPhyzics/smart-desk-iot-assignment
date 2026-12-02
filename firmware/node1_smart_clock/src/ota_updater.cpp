@@ -134,7 +134,9 @@ static bool flashFromUrl(const String &targetUrl, bool reportToCoreIot) {
             Serial.printf("[OTA T14] Firmware Update SUCCESS in %lu seconds! Rebooting ESP32-S3...\n",
                           (unsigned long)elapsedSec);
             triggerBuzzerBeep(400);
-            delay(800);
+            delay(400);
+            stopBuzzer();
+            delay(400);
             ESP.restart();
             return true;
         }

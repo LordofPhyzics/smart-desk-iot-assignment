@@ -33,7 +33,8 @@
 #define I2C_SCL_PIN             12      // I2C SCL for 16x2 LCD
 #define LCD_I2C_ADDR            0x27    // 16x2 LCD I2C Address (0x27 or 0x3F)
 
-#define BUZZER_PIN              10      // Piezo Buzzer for Alarm & Pomodoro
+#define BUZZER_PIN              10      // Active Buzzer on D7 (GPIO10)
+#define BUZZER_ACTIVE_LOW       1       // 1 = Active-LOW module (LOW=ON, HIGH=OFF), 0 = Active-HIGH
 #define NEOPIXEL_PIN            45      // Onboard RGB LED (Smart Desk Lamp)
 #define NEOPIXEL_COUNT          1       // Number of onboard RGB LEDs
 #define STATUS_LED_PIN          48      // Onboard Single Status LED
