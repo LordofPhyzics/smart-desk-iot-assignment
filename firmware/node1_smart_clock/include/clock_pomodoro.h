@@ -41,4 +41,5 @@ void setDeskLamp(bool on, uint8_t r = 255, uint8_t g = 220, uint8_t b = 180);
 void togglePomodoroSession();
 void resetPomodoroSession();
 void triggerBuzzerBeep(uint16_t duration_ms = 200);
+void stopBuzzer();
 void getFormattedTime(char *outBuf, size_t len);

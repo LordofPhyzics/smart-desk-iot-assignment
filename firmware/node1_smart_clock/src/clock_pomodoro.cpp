@@ -8,6 +8,10 @@
 #include "config.example.h"
 #endif
 
+#ifndef BUZZER_ACTIVE_LOW
+#define BUZZER_ACTIVE_LOW 1
+#endif
+
 #include <Wire.h>
 #include <LiquidCrystal_I2C.h>
 #include <Adafruit_NeoPixel.h>
@@ -68,9 +72,28 @@ void setDeskLamp(bool on, uint8_t r, uint8_t g, uint8_t b) {
     deskLamp.show();
 }
 
+static volatile bool     s_buzzerActive  = false;
+static volatile uint32_t s_buzzerOffAtMs = 0;
+
+static void setBuzzerRaw(bool on) {
+#if BUZZER_ACTIVE_LOW
+    digitalWrite(BUZZER_PIN, on ? LOW : HIGH);
+#else
+    digitalWrite(BUZZER_PIN, on ? HIGH : LOW);
+#endif
+}
+
+void stopBuzzer() {
+    s_buzzerActive  = false;
+    s_buzzerOffAtMs = 0;
+    setBuzzerRaw(false);
+}
+
 void triggerBuzzerBeep(uint16_t duration_ms) {
-    if (g_clockState.buzzer_muted) return;
-    tone(BUZZER_PIN, 2000, duration_ms);
+    if (g_clockState.buzzer_muted || duration_ms == 0) return;
+    setBuzzerRaw(true);
+    s_buzzerOffAtMs = millis() + duration_ms;
+    s_buzzerActive  = true;
 }
 
 void togglePomodoroSession() {
@@ -136,7 +159,9 @@ void initClockAndPeripherals() {
         lcd.print("FW v" FIRMWARE_VERSION " Ready");
     }
     triggerBuzzerBeep(150);
-    delay(800);
+    delay(150);
+    stopBuzzer();
+    delay(650);
 
     deskLamp.clear();
     deskLamp.show();
@@ -151,6 +176,10 @@ static void taskClockPomodoro(void *pvParameters) {
     bool lastBtnState = HIGH;
 
     for (;;) {
+        if (s_buzzerActive && (int32_t)(millis() - s_buzzerOffAtMs) >= 0) {
+            stopBuzzer();
+        }
+
         // 1. Poll BOOT / Pomodoro Button (Short press toggles Pomodoro + Desk Lamp)
         bool btnState = digitalRead(BOOT_BTN_PIN);
         if (lastBtnState == HIGH && btnState == LOW) {
