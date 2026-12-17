@@ -21,7 +21,7 @@ This project implements a multi-device **Smart Desk Clock & Workspace Companion*
    - **Python Local IoT Gateway (`T08`)** aggregating telemetry to CoreIOT over MQTT (`port 1883`) and distributing remote RPC commands.
    - **Local Monitoring & Control UI (`T10`)** and **Custom Event-Detecting Dashboard (`N06`)** built with Streamlit & SQLite/CSV.
 4. **CoreIOT Cloud Platform (`coreiot/`)**:
-   - Remote Monitoring & Control Dashboard (`T11`), automated **RuleChain (`T12`)**, and **Threshold Alert Notifications (`T13`)** via Telegram/Email.
+   - Remote Monitoring & Control Dashboard (`T11`), automated **RuleChain (`T12`)**, and **Threshold Alert Notifications (`T13`)** via Discord Webhook.
 
 ---
 
